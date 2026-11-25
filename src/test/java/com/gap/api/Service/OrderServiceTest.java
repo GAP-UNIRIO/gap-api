@@ -103,6 +103,9 @@ class OrderServiceTest {
         first.setStatus(ApprovalStage.ApprovalStageStatus.PENDING);
         first.setOrder(order);
         first.setResponsibleUnit(unit);
+        User responsible = new User();
+        responsible.setId(10L);
+        when(userRepository.findAllByOrgUnits_Id(9L)).thenReturn(List.of(responsible));
         when(orderRepository.save(any(Order.class))).thenReturn(order);
         doAnswer(invocation -> {
             order.getApprovalStages().add(first);
@@ -111,7 +114,8 @@ class OrderServiceTest {
 
         orderService.create(request(List.of()), user.getEmail());
 
-        verify(notificationService).notifyPendingApprovalForUnit(order, unit);
+        verify(notificationService).createNotification(responsible, order, "Approval pending",
+                "You have a pending approval for order #23.", "/orders/23");
     }
 
     @Test

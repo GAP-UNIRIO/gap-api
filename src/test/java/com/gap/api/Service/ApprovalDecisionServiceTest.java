@@ -97,6 +97,9 @@ class ApprovalDecisionServiceTest {
         OrgUnit nextUnit = new OrgUnit();
         nextUnit.setId(9L);
         next.setResponsibleUnit(nextUnit);
+        User nextResponsible = new User();
+        nextResponsible.setId(71L);
+        when(userRepository.findAllByOrgUnits_Id(9L)).thenReturn(List.of(nextResponsible));
         when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
         when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current, next));
         when(orderStatusService.transition(order, Order.OrderStatus.EM_ANALISE, actor)).thenAnswer(call -> order);
@@ -104,8 +107,10 @@ class ApprovalDecisionServiceTest {
         service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
                 ApprovalDecisionRequest.Decision.APPROVED, null));
 
-        verify(notificationService).notifyApproved(order);
-        verify(notificationService).notifyPendingApprovalForUnit(order, nextUnit);
+        verify(notificationService).createNotification(owner, order, "Approval granted",
+                "An approval stage for your order #12 was approved.", "/orders/12");
+        verify(notificationService).createNotification(nextResponsible, order, "Approval pending",
+                "You have a pending approval for order #12.", "/orders/12");
     }
 
     @Test
@@ -120,8 +125,9 @@ class ApprovalDecisionServiceTest {
         service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
                 ApprovalDecisionRequest.Decision.APPROVED, null));
 
-        verify(notificationService).notifyApproved(order);
-        verify(notificationService, never()).notifyPendingApprovalForUnit(any(), any());
+        verify(notificationService).createNotification(owner, order, "Approval granted",
+                "An approval stage for your order #12 was approved.", "/orders/12");
+        verify(notificationService, times(1)).createNotification(any(), any(), anyString(), anyString(), anyString());
     }
 
     @Test
@@ -137,7 +143,8 @@ class ApprovalDecisionServiceTest {
         service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
                 ApprovalDecisionRequest.Decision.REJECTED, "Incomplete document"));
 
-        verify(notificationService).notifyRejected(order);
+        verify(notificationService).createNotification(owner, order, "Order rejected",
+                "Your order #12 was rejected.", "/orders/12");
     }
 
     @Test
