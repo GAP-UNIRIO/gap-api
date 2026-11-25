@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# executar-tarefas.sh — gerado por `onp-spec plano notifications` em 2026-11-25 19:09
+# executar-tarefas.sh — gerado por `onp-spec plano notifications` em 2026-11-25 19:24
 # NÃO edite à mão: mudou tasks.md ou a config, regenere o plano.
 #
 # uso:
@@ -14,7 +14,7 @@
 set -u
 set -o pipefail
 
-RUN_ID='gap-api-notifications-mwwhzga9'
+RUN_ID='gap-api-notifications-mwwiiue7'
 FEATURE='notifications'
 BASE_BRANCH='feat/notifications'
 BRANCH_BASE='main'
@@ -170,17 +170,17 @@ iniciar_resumos() {
   trap 'parar_resumos; node "$ENGINE" resumo "$FEATURE" --gravar >/dev/null 2>&1 || true' EXIT
 }
 
-# ── sequencial T-062 (ordem do tasks.md) ──
-executar_seq_T_062() {
-  info 'sequencial T-062 — Escrever testes de aceitação para notificações'
-  if rodar_tarefa seq 'T-062' 'Você executa UMA tarefa da feature "notifications" (fluxo onp-spec, spec-anchored).
+# ── sequencial T-064 (ordem do tasks.md) ──
+executar_seq_T_064() {
+  info 'sequencial T-064 — Centralizar persistência genérica das notificações'
+  if rodar_tarefa seq 'T-064' 'Você executa UMA tarefa da feature "notifications" (fluxo onp-spec, spec-anchored).
 Leia primeiro: .spec/features/notifications/spec.md, .spec/features/notifications/tasks.md e .spec/constituicao.md.
 
 Sua tarefa (somente ela):
-T-062 — "Escrever testes de aceitação para notificações"
+T-064 — "Centralizar persistência genérica das notificações"
   critérios/refs: AC-208 (Responsáveis recebem aviso de nova aprovação pendente), AC-209 (Aprovação informa solicitante e próximo responsável), AC-210 (Aprovação final informa solicitante), AC-211 (Recusa informa solicitante)
-  arquivos permitidos (e seus testes): src/test/java/com/gap/api/Service/OrderServiceTest.java, src/test/java/com/gap/api/Service/ApprovalDecisionServiceTest.java, src/test/java/com/gap/api/Service/NotificationServiceTest.java
-  mensagem de commit: "T-062 notifications: Escrever testes de aceitação para notificações"
+  arquivos permitidos (e seus testes): src/main/java/com/gap/api/Repository/UserRepository.java, src/main/java/com/gap/api/Repository/NotificationRepository.java, src/main/java/com/gap/api/Service/NotificationService.java, src/main/java/com/gap/api/Service/OrderService.java, src/main/java/com/gap/api/Service/ApprovalDecisionService.java, src/test/java/com/gap/api/Service/OrderServiceTest.java, src/test/java/com/gap/api/Service/ApprovalDecisionServiceTest.java, src/test/java/com/gap/api/Service/NotificationServiceTest.java
+  mensagem de commit: "T-064 notifications: Centralizar persistência genérica das notificações"
 
 Regras inegociáveis:
 - Todo critério de aceite referenciado vira teste com @spec:AC-xxx no título.
@@ -190,47 +190,15 @@ Regras inegociáveis:
 - Ao final de CADA tarefa: `git add` só no que você tocou e um commit próprio.' 'gpt-5.6-terra' medium >> "$LOG_DIR/seq.log" 2>&1; then
     # commit de segurança se o agente esqueceu (rastreabilidade > perfeição)
     if [ -n "$(git status --porcelain)" ]; then
-      git add -A && git commit -q -m 'T-062 notifications: Escrever testes de aceitação para notificações (auto-commit do plano)'
+      git add -A && git commit -q -m 'T-064 notifications: Centralizar persistência genérica das notificações (auto-commit do plano)'
     fi
-    marcar_concluidas T-062
-    verde "✔ T-062 concluída"
+    marcar_concluidas T-064
+    verde "✔ T-064 concluída"
     return 0
   fi
-  vermelho "✘ T-062 falhou (log: $LOG_DIR/seq.log)"
-  amarelo "  reexecute só ela: bash .spec/features/notifications/executar-tarefas.sh --seq T-062"
-  FALHAS="$FALHAS T-062"
-  return 1
-}
-
-# ── sequencial T-063 (ordem do tasks.md) ──
-executar_seq_T_063() {
-  info 'sequencial T-063 — Persistir notificações no fluxo de solicitações e decisões'
-  if rodar_tarefa seq 'T-063' 'Você executa UMA tarefa da feature "notifications" (fluxo onp-spec, spec-anchored).
-Leia primeiro: .spec/features/notifications/spec.md, .spec/features/notifications/tasks.md e .spec/constituicao.md.
-
-Sua tarefa (somente ela):
-T-063 — "Persistir notificações no fluxo de solicitações e decisões"
-  critérios/refs: AC-208 (Responsáveis recebem aviso de nova aprovação pendente), AC-209 (Aprovação informa solicitante e próximo responsável), AC-210 (Aprovação final informa solicitante), AC-211 (Recusa informa solicitante)
-  arquivos permitidos (e seus testes): src/main/java/com/gap/api/Repository/NotificationRepository.java, src/main/java/com/gap/api/Service/NotificationService.java, src/main/java/com/gap/api/Service/OrderService.java, src/main/java/com/gap/api/Service/ApprovalDecisionService.java
-  mensagem de commit: "T-063 notifications: Persistir notificações no fluxo de solicitações e decisões"
-
-Regras inegociáveis:
-- Todo critério de aceite referenciado vira teste com @spec:AC-xxx no título.
-- NUNCA enfraqueça, pule (skip/todo) ou apague um teste para passar — teste pulado não é prova e o audit acusa.
-- Rode os testes localmente com `node test/run-onp-tests.mjs` até passarem.
-- NÃO edite tasks.md, NÃO rode onp-spec verify/audit e NÃO toque em outras tarefas — o orquestrador cuida disso.
-- Ao final de CADA tarefa: `git add` só no que você tocou e um commit próprio.' 'gpt-5.6-terra' medium >> "$LOG_DIR/seq.log" 2>&1; then
-    # commit de segurança se o agente esqueceu (rastreabilidade > perfeição)
-    if [ -n "$(git status --porcelain)" ]; then
-      git add -A && git commit -q -m 'T-063 notifications: Persistir notificações no fluxo de solicitações e decisões (auto-commit do plano)'
-    fi
-    marcar_concluidas T-063
-    verde "✔ T-063 concluída"
-    return 0
-  fi
-  vermelho "✘ T-063 falhou (log: $LOG_DIR/seq.log)"
-  amarelo "  reexecute só ela: bash .spec/features/notifications/executar-tarefas.sh --seq T-063"
-  FALHAS="$FALHAS T-063"
+  vermelho "✘ T-064 falhou (log: $LOG_DIR/seq.log)"
+  amarelo "  reexecute só ela: bash .spec/features/notifications/executar-tarefas.sh --seq T-064"
+  FALHAS="$FALHAS T-064"
   return 1
 }
 
@@ -287,15 +255,13 @@ executar_tudo() {
   iniciar_resumos
   info "logs em: $LOG_DIR"
   info "resumo geral de andamento: a cada 1 min aqui no terminal (e via: onp-spec resumo)"
-  executar_seq_T_062 || true
-  executar_seq_T_063 || true
+  executar_seq_T_064 || true
   encerrar tudo
 }
 
 listar() {
   echo "execução: $RUN_ID (feature $FEATURE, branch $BASE_BRANCH)"
-  echo "  seq       T-062 (sequencial)"
-  echo "  seq       T-063 (sequencial)"
+  echo "  seq       T-064 (sequencial)"
   echo
   echo "reexecutar uma faixa:    --faixa <id>"
   echo "reexecutar sequencial:   --seq <T-xxx>"
@@ -330,8 +296,7 @@ case "$MODO" in
     esac ;;
   seq)
     case "$ALVO" in
-      T-062) evento --tipo inicio --escopo "seq:T-062"; iniciar_resumos; executar_seq_T_062 || true; encerrar "seq:T-062" ;;
-      T-063) evento --tipo inicio --escopo "seq:T-063"; iniciar_resumos; executar_seq_T_063 || true; encerrar "seq:T-063" ;;
+      T-064) evento --tipo inicio --escopo "seq:T-064"; iniciar_resumos; executar_seq_T_064 || true; encerrar "seq:T-064" ;;
       *) falhar "tarefa sequencial desconhecida: '$ALVO' — veja as disponíveis com --listar" ;;
     esac ;;
 esac

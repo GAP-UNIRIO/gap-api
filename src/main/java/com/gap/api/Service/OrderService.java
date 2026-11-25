@@ -81,8 +81,11 @@ public class OrderService implements IOrderService {
             order.getApprovalStages().stream()
                     .filter(stage -> stage.getStatus() == ApprovalStage.ApprovalStageStatus.PENDING)
                     .min(java.util.Comparator.comparingInt(ApprovalStage::getStepOrder))
-                    .ifPresent(stage -> notificationService.notifyPendingApprovalForUnit(
-                            createdOrder, stage.getResponsibleUnit()));
+                    .ifPresent(stage -> userRepository.findAllByOrgUnits_Id(stage.getResponsibleUnit().getId())
+                            .forEach(recipient -> notificationService.createNotification(recipient, createdOrder,
+                                    "Approval pending", "You have a pending approval for order #"
+                                            + createdOrder.getId() + ".",
+                                    "/orders/" + createdOrder.getId())));
             return toResponse(order);
         } catch (RuntimeException failure) {
             for (String key : finalKeys) {

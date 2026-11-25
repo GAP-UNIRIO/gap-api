@@ -72,19 +72,25 @@ public class ApprovalDecisionService {
             stage.setStatus(ApprovalStage.ApprovalStageStatus.REJECTED);
             stage.setRejectionJustification(request.justification().trim());
             orderStatusService.transition(order, Order.OrderStatus.INDEFERIDA, actor);
-            notificationService.notifyRejected(order);
+            notificationService.createNotification(order.getUser(), order, "Order rejected",
+                    "Your order #" + order.getId() + " was rejected.", "/orders/" + order.getId());
         } else {
             stage.setStatus(ApprovalStage.ApprovalStageStatus.APPROVED);
             stage.setRejectionJustification(null);
             if (order.getStatus() == Order.OrderStatus.ABERTA) {
                 orderStatusService.transition(order, Order.OrderStatus.EM_ANALISE, actor);
             }
-            notificationService.notifyApproved(order);
+            notificationService.createNotification(order.getUser(), order, "Approval granted",
+                    "An approval stage for your order #" + order.getId() + " was approved.",
+                    "/orders/" + order.getId());
             approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(orderId).stream()
                     .filter(candidate -> candidate.getStatus() == ApprovalStage.ApprovalStageStatus.PENDING)
                     .min(java.util.Comparator.comparingInt(ApprovalStage::getStepOrder))
-                    .ifPresent(nextStage -> notificationService.notifyPendingApprovalForUnit(
-                            order, nextStage.getResponsibleUnit()));
+                    .ifPresent(nextStage -> userRepository.findAllByOrgUnits_Id(
+                                    nextStage.getResponsibleUnit().getId())
+                            .forEach(recipient -> notificationService.createNotification(recipient, order,
+                                    "Approval pending", "You have a pending approval for order #"
+                                            + order.getId() + ".", "/orders/" + order.getId())));
         }
 
         return approvalStageRepository.save(stage);

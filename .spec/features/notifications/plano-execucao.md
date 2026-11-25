@@ -1,11 +1,11 @@
 # Plano de execução — notifications
 
-> gerado por `onp-spec plano` em 2026-11-25 19:09 — NÃO edite à mão;
+> gerado por `onp-spec plano` em 2026-11-25 19:24 — NÃO edite à mão;
 > mudou tasks.md ou a config? Regenere: `onp-spec plano notifications --sequencial --branch feat/notifications`
 
 ## Resumo — o que vai acontecer
 
-- **modo SEQUENCIAL (escolha do usuário)**: 2 tarefa(s) pendente(s), UMA APÓS A OUTRA, na árvore principal
+- **modo SEQUENCIAL (escolha do usuário)**: 1 tarefa(s) pendente(s), UMA APÓS A OUTRA, na árvore principal (2 já concluída(s): T-062, T-063)
 - sem worktrees e sem paralelismo — cada tarefa roda numa janela de contexto limpa, na ordem do tasks.md
 - tudo acontece na branch de trabalho `feat/notifications`; levar para a main é decisão sua
 
@@ -13,8 +13,7 @@
 
 | tarefa | título | modelo | esforço |
 |---|---|---|---|
-| T-062 | Escrever testes de aceitação para notificações | `gpt-5.6-terra` | medium |
-| T-063 | Persistir notificações no fluxo de solicitações e decisões | `gpt-5.6-terra` | medium |
+| T-064 | Centralizar persistência genérica das notificações | `gpt-5.6-terra` | medium |
 
 ## Gestão de branches e commits
 

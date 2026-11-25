@@ -1,7 +1,7 @@
 {
   "feature": "notifications",
-  "timestamp": "2026-11-25T19:11:24.324Z",
-  "gitRev": "2d4b10b",
+  "timestamp": "2026-11-25T19:25:41.002Z",
+  "gitRev": "8d84e47",
   "command": "node test/run-onp-tests.mjs",
   "reporter": "tap",
   "exitCode": 0,

@@ -11,3 +11,8 @@
 - Refs: US-053, AC-208, AC-209, AC-210, AC-211
 - Arquivos: src/main/java/com/gap/api/Repository/NotificationRepository.java, src/main/java/com/gap/api/Service/NotificationService.java, src/main/java/com/gap/api/Service/OrderService.java, src/main/java/com/gap/api/Service/ApprovalDecisionService.java
 - Notas: reutilizar entidade e tabela existentes; persistir notificação interna na transação vigente.
+
+## T-064 — Centralizar persistência genérica das notificações [concluida]
+- Refs: US-053, AC-208, AC-209, AC-210, AC-211
+- Arquivos: src/main/java/com/gap/api/Repository/UserRepository.java, src/main/java/com/gap/api/Repository/NotificationRepository.java, src/main/java/com/gap/api/Service/NotificationService.java, src/main/java/com/gap/api/Service/OrderService.java, src/main/java/com/gap/api/Service/ApprovalDecisionService.java, src/test/java/com/gap/api/Service/OrderServiceTest.java, src/test/java/com/gap/api/Service/ApprovalDecisionServiceTest.java, src/test/java/com/gap/api/Service/NotificationServiceTest.java
+- Notas: callers constroem o conteúdo e definem destinatários; NotificationService mantém uma única operação que mapeia e persiste os campos.
