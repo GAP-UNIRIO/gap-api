@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,6 +39,7 @@ class ApprovalDecisionServiceTest {
     @Mock private ApprovalStageRepository approvalStageRepository;
     @Mock private UserRepository userRepository;
     @Mock private IOrderStatusService orderStatusService;
+    @Mock private NotificationService notificationService;
     @InjectMocks private ApprovalDecisionService service;
 
     private Order order;
@@ -83,6 +85,59 @@ class ApprovalDecisionServiceTest {
         assertEquals(Order.OrderStatus.EM_ANALISE, order.getStatus());
         assertEquals(ApprovalStage.ApprovalStageStatus.PENDING, next.getStatus());
         verify(approvalStageRepository).save(current);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-209 aprovação notifica solicitante e responsável pela próxima etapa")
+    void decide_approveStage_notifiesOwnerAndNextStageResponsibleUnit() {
+        User owner = order.getUser();
+        owner.setId(70L);
+        ApprovalStage current = stage(1, ApprovalStage.ApprovalStageStatus.PENDING);
+        ApprovalStage next = stage(2, ApprovalStage.ApprovalStageStatus.PENDING);
+        OrgUnit nextUnit = new OrgUnit();
+        nextUnit.setId(9L);
+        next.setResponsibleUnit(nextUnit);
+        when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
+        when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current, next));
+        when(orderStatusService.transition(order, Order.OrderStatus.EM_ANALISE, actor)).thenAnswer(call -> order);
+
+        service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
+                ApprovalDecisionRequest.Decision.APPROVED, null));
+
+        verify(notificationService).notifyApproved(order);
+        verify(notificationService).notifyPendingApprovalForUnit(order, nextUnit);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-210 aprovação final notifica solicitante e não envia aviso de próxima etapa")
+    void decide_approveLastStage_notifiesOwnerOnly() {
+        User owner = order.getUser();
+        owner.setId(70L);
+        ApprovalStage current = stage(1, ApprovalStage.ApprovalStageStatus.PENDING);
+        when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
+        when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current));
+
+        service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
+                ApprovalDecisionRequest.Decision.APPROVED, null));
+
+        verify(notificationService).notifyApproved(order);
+        verify(notificationService, never()).notifyPendingApprovalForUnit(any(), any());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-211 recusa notifica solicitante")
+    void decide_rejectWithJustification_notifiesOrderOwner() {
+        User owner = order.getUser();
+        owner.setId(70L);
+        ApprovalStage current = stage(1, ApprovalStage.ApprovalStageStatus.PENDING);
+        when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
+        when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current));
+        when(orderStatusService.transition(order, Order.OrderStatus.INDEFERIDA, actor)).thenAnswer(call -> order);
+
+        service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
+                ApprovalDecisionRequest.Decision.REJECTED, "Incomplete document"));
+
+        verify(notificationService).notifyRejected(order);
     }
 
     @Test

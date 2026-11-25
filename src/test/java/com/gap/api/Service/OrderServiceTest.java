@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -44,6 +45,7 @@ class OrderServiceTest {
     @Mock private WorkflowEngineService workflowEngineService;
     @Mock private ApprovalDecisionService approvalDecisionService;
     @Mock private IOrderStatusService orderStatusService;
+    @Mock private NotificationService notificationService;
     @InjectMocks private OrderService orderService;
 
     private User user;
@@ -85,6 +87,31 @@ class OrderServiceTest {
         assertTrue(response.annexes().isEmpty());
         verify(storageService, never()).moveToOrder(anyString(), anyLong(), anyString());
         verify(workflowEngineService).instantiateWorkflowForOrder(any(Order.class));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-208 responsáveis da primeira etapa recebem aviso de aprovação pendente")
+    void create_notifiesFirstStageResponsibleUnitMembers() {
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        Order order = new Order();
+        order.setId(23L);
+        order.setUser(user);
+        OrgUnit unit = new OrgUnit();
+        unit.setId(9L);
+        ApprovalStage first = new ApprovalStage();
+        first.setStepOrder(1);
+        first.setStatus(ApprovalStage.ApprovalStageStatus.PENDING);
+        first.setOrder(order);
+        first.setResponsibleUnit(unit);
+        when(orderRepository.save(any(Order.class))).thenReturn(order);
+        doAnswer(invocation -> {
+            order.getApprovalStages().add(first);
+            return null;
+        }).when(workflowEngineService).instantiateWorkflowForOrder(order);
+
+        orderService.create(request(List.of()), user.getEmail());
+
+        verify(notificationService).notifyPendingApprovalForUnit(order, unit);
     }
 
     @Test
