@@ -20,6 +20,7 @@ public class ApprovalDecisionService {
     private final ApprovalStageRepository approvalStageRepository;
     private final UserRepository userRepository;
     private final IOrderStatusService orderStatusService;
+    private final NotificationService notificationService;
 
     @Transactional
     public ApprovalStage decide(Long orderId, Long stageId, String authenticatedEmail,
@@ -71,12 +72,19 @@ public class ApprovalDecisionService {
             stage.setStatus(ApprovalStage.ApprovalStageStatus.REJECTED);
             stage.setRejectionJustification(request.justification().trim());
             orderStatusService.transition(order, Order.OrderStatus.INDEFERIDA, actor);
+            notificationService.notifyRejected(order);
         } else {
             stage.setStatus(ApprovalStage.ApprovalStageStatus.APPROVED);
             stage.setRejectionJustification(null);
             if (order.getStatus() == Order.OrderStatus.ABERTA) {
                 orderStatusService.transition(order, Order.OrderStatus.EM_ANALISE, actor);
             }
+            notificationService.notifyApproved(order);
+            approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(orderId).stream()
+                    .filter(candidate -> candidate.getStatus() == ApprovalStage.ApprovalStageStatus.PENDING)
+                    .min(java.util.Comparator.comparingInt(ApprovalStage::getStepOrder))
+                    .ifPresent(nextStage -> notificationService.notifyPendingApprovalForUnit(
+                            order, nextStage.getResponsibleUnit()));
         }
 
         return approvalStageRepository.save(stage);

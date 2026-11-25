@@ -1,0 +1,32 @@
+{
+  "feature": "notifications",
+  "timestamp": "2026-11-25T19:11:24.324Z",
+  "gitRev": "2d4b10b",
+  "command": "node test/run-onp-tests.mjs",
+  "reporter": "tap",
+  "exitCode": 0,
+  "testsParsed": 355,
+  "results": {
+    "AC-208": {
+      "status": "pass",
+      "testName": "@spec:AC-208 responsáveis da primeira etapa recebem aviso de aprovação pendente",
+      "method": "tap"
+    },
+    "AC-209": {
+      "status": "pass",
+      "testName": "@spec:AC-209 aprovação notifica solicitante e responsável pela próxima etapa",
+      "method": "tap"
+    },
+    "AC-210": {
+      "status": "pass",
+      "testName": "@spec:AC-210 aprovação final notifica solicitante e não envia aviso de próxima etapa",
+      "method": "tap"
+    },
+    "AC-211": {
+      "status": "pass",
+      "testName": "@spec:AC-211 recusa notifica solicitante",
+      "method": "tap"
+    }
+  },
+  "principles": {}
+}
