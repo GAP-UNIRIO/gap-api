@@ -1,0 +1,61 @@
+{
+  "runId": "gap-api-notification-reading-mxsivbgp",
+  "feature": "notification-reading",
+  "agent": "codex",
+  "modo": "sequencial",
+  "paralelizar": null,
+  "modeloForcado": null,
+  "esforcoForcado": null,
+  "geradoEm": "2026-12-18 05:02",
+  "branchTrabalho": "feat/notifications",
+  "branchBase": "main",
+  "baseDir": ".spec/features/notification-reading",
+  "specDir": ".spec",
+  "repoName": "gap-api",
+  "logsDir": "../onp-worktrees/gap-api-notification-reading-logs",
+  "ondas": [],
+  "faixas": [],
+  "sequenciais": [
+    {
+      "id": "T-065",
+      "titulo": "Criar testes de aceitação para consulta e leitura",
+      "modelo": "gpt-5.6-terra",
+      "esforco": "medium",
+      "arquivos": [
+        "src/test/java/com/gap/api/Service/NotificationServiceTest.java",
+        "src/test/java/com/gap/api/Controller/NotificationControllerTest.java",
+        "test/run-onp-tests.mjs",
+        ".agents/skills/onp-spec-driven/scripts/lib/src/core/verify.js"
+      ],
+      "refs": [
+        "US-054",
+        "AC-212",
+        "AC-213",
+        "AC-214",
+        "AC-215"
+      ]
+    },
+    {
+      "id": "T-066",
+      "titulo": "Expor consulta e atualização segura de notificações",
+      "modelo": "gpt-5.6-terra",
+      "esforco": "medium",
+      "arquivos": [
+        "src/main/java/com/gap/api/Model/DTO/NotificationResponse.java",
+        "src/main/java/com/gap/api/Repository/NotificationRepository.java",
+        "src/main/java/com/gap/api/Service/NotificationService.java",
+        "src/main/java/com/gap/api/Controller/NotificationController.java",
+        ".agents/skills/onp-spec-driven/scripts/lib/src/core/verify.js"
+      ],
+      "refs": [
+        "US-054",
+        "AC-212",
+        "AC-213",
+        "AC-214",
+        "AC-215"
+      ]
+    }
+  ],
+  "concluidas": [],
+  "avisos": []
+}
