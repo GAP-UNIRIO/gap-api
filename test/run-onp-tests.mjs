@@ -15,11 +15,21 @@ const approvalDecisionUnitTests = [
   '--tests', 'com.gap.api.Service.OrderStatusServiceTest',
   '--tests', 'com.gap.api.Service.UserServiceTest',
   '--tests', 'com.gap.api.Service.WorkflowEngineServiceTest',
+  '--tests', 'com.gap.api.Service.NotificationServiceTest',
+  '--tests', 'com.gap.api.Controller.NotificationControllerTest',
 ];
 
-const gradleArgs = process.env.ONP_FEATURE === 'order-approval-decisions'
-  ? approvalDecisionUnitTests
-  : [
+const notificationReadingUnitTests = [
+  'cleanTest', 'test',
+  '--tests', 'com.gap.api.Service.NotificationServiceTest',
+  '--tests', 'com.gap.api.Controller.NotificationControllerTest',
+];
+
+const gradleArgs = process.env.ONP_FEATURE === 'notification-reading'
+  ? notificationReadingUnitTests
+  : process.env.ONP_FEATURE === 'order-approval-decisions'
+    ? approvalDecisionUnitTests
+    : [
   'cleanTest', 'test',
   '--tests', 'com.gap.api.Controller.OrderControllerTest',
   '--tests', 'com.gap.api.Service.OrderServiceTest',
@@ -49,6 +59,8 @@ const gradleArgs = process.env.ONP_FEATURE === 'order-approval-decisions'
   '--tests', 'com.gap.api.Service.ApprovalDecisionServiceTest',
   '--tests', 'com.gap.api.Controller.AccessControlTest',
   '--tests', 'com.gap.api.Service.CustomOidcUserServiceTest',
+  '--tests', 'com.gap.api.Service.NotificationServiceTest',
+  '--tests', 'com.gap.api.Controller.NotificationControllerTest',
 ];
 const gradle = process.platform === 'win32'
   ? spawnSync('cmd.exe', ['/d', '/s', '/c', '.\\gradlew.bat', ...gradleArgs], {
