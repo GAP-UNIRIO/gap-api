@@ -20,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -160,6 +162,63 @@ public class OrderService implements IOrderService {
         }
 
         return toResponse(orderStatusService.transition(order, Order.OrderStatus.CONCLUIDA, actor));
+    }
+
+    @Override
+    @Transactional
+    public List<OrderResponse> findAll(String scope, String status, String authenticatedEmail, boolean administrator) {
+        User actor = userRepository.findByEmail(authenticatedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Order.OrderStatus requestedStatus = parseStatus(status);
+        List<Order> orders;
+        if ("mine".equals(scope)) {
+            orders = requestedStatus == null
+                    ? orderRepository.findAllByUser_Id(actor.getId())
+                    : orderRepository.findAllByUser_IdAndStatus(actor.getId(), requestedStatus);
+        } else if ("unit".equals(scope)) {
+            if (administrator) {
+                orders = requestedStatus == null
+                        ? orderRepository.findAll()
+                        : orderRepository.findAllByStatus(requestedStatus);
+            } else {
+                List<Long> unitIds = actor.getOrgUnits().stream().map(OrgUnit::getId).filter(Objects::nonNull).toList();
+                if (unitIds.isEmpty()) return List.of();
+                orders = requestedStatus == null
+                        ? orderRepository.findDistinctByApprovalStages_ResponsibleUnit_IdIn(unitIds)
+                        : orderRepository.findDistinctByApprovalStages_ResponsibleUnit_IdInAndStatus(unitIds, requestedStatus);
+            }
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Scope must be 'mine' or 'unit'");
+        }
+        return orders.stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse findById(Long orderId, String authenticatedEmail, boolean administrator) {
+        User actor = userRepository.findByEmail(authenticatedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        boolean ownsOrder = order.getUser().getId().equals(actor.getId());
+        boolean responsibleForStage = order.getApprovalStages().stream()
+                .map(ApprovalStage::getResponsibleUnit)
+                .filter(Objects::nonNull)
+                .anyMatch(unit -> actor.getOrgUnits().stream()
+                        .anyMatch(userUnit -> userUnit.getId().equals(unit.getId())));
+        if (!administrator && !ownsOrder && !responsibleForStage) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found");
+        }
+        return toResponse(order);
+    }
+
+    private Order.OrderStatus parseStatus(String status) {
+        if (status == null || status.isBlank()) return null;
+        try {
+            return Order.OrderStatus.valueOf(status.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid order status: " + status);
+        }
     }
 
     private OrderResponse toResponse(Order order) {
