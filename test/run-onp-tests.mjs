@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const nodeTests = spawnSync(process.execPath,
-  ['--test', '--test-reporter=tap', 'test/flyway-migration.test.js', 'test/codebase-inventory.test.js', 'test/order-status-migration.test.js', 'test/access-control-migration.test.js', 'test/onp-plan-branch.test.js'],
+  ['--test', '--test-reporter=tap', 'test/flyway-migration.test.js', 'test/codebase-inventory.test.js', 'test/order-status-migration.test.js', 'test/access-control-migration.test.js', 'test/onp-plan-branch.test.js', 'test/order-opening-rules-migration.test.js'],
   { cwd: process.cwd(), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 
 const approvalDecisionUnitTests = [
@@ -25,7 +25,24 @@ const notificationReadingUnitTests = [
   '--tests', 'com.gap.api.Controller.NotificationControllerTest',
 ];
 
-const gradleArgs = process.env.ONP_FEATURE === 'notification-reading'
+const orderOpeningRulesTests = [
+  'cleanTest', 'test',
+  '--tests', 'com.gap.api.Service.OrderProtocolServiceTest',
+  '--tests', 'com.gap.api.Service.OrderTypeAvailabilityServiceTest',
+  '--tests', 'com.gap.api.Service.OrderSensitiveDataServiceTest',
+  '--tests', 'com.gap.api.Service.OrderOpeningRulesTest',
+  '--tests', 'com.gap.api.Service.CourseAcronymServiceTest',
+  '--tests', 'com.gap.api.Controller.OrderTypeControllerTest',
+  '--tests', 'com.gap.api.Controller.CourseAcronymControllerTest',
+  '--tests', 'com.gap.api.Controller.OrderSensitiveDataControllerTest',
+  '--tests', 'com.gap.api.Integration.OrderOpeningRulesIntegrationTest',
+  '--tests', 'com.gap.api.Service.OrderServiceTest',
+  '--tests', 'com.gap.api.Integration.OrderServiceIntegrationTest',
+];
+
+const gradleArgs = process.env.ONP_FEATURE === 'order-opening-rules'
+  ? orderOpeningRulesTests
+  : process.env.ONP_FEATURE === 'notification-reading'
   ? notificationReadingUnitTests
   : process.env.ONP_FEATURE === 'order-approval-decisions'
     ? approvalDecisionUnitTests
@@ -61,6 +78,15 @@ const gradleArgs = process.env.ONP_FEATURE === 'notification-reading'
   '--tests', 'com.gap.api.Service.CustomOidcUserServiceTest',
   '--tests', 'com.gap.api.Service.NotificationServiceTest',
   '--tests', 'com.gap.api.Controller.NotificationControllerTest',
+  '--tests', 'com.gap.api.Service.OrderProtocolServiceTest',
+  '--tests', 'com.gap.api.Service.OrderTypeAvailabilityServiceTest',
+  '--tests', 'com.gap.api.Service.OrderSensitiveDataServiceTest',
+  '--tests', 'com.gap.api.Service.OrderOpeningRulesTest',
+  '--tests', 'com.gap.api.Service.CourseAcronymServiceTest',
+  '--tests', 'com.gap.api.Controller.OrderTypeControllerTest',
+  '--tests', 'com.gap.api.Controller.CourseAcronymControllerTest',
+  '--tests', 'com.gap.api.Controller.OrderSensitiveDataControllerTest',
+  '--tests', 'com.gap.api.Integration.OrderOpeningRulesIntegrationTest',
 ];
 const gradle = process.platform === 'win32'
   ? spawnSync('cmd.exe', ['/d', '/s', '/c', '.\\gradlew.bat', ...gradleArgs], {

@@ -32,6 +32,10 @@ public class Order {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /** Protocolo no formato AAAA-SIGLA-NNNNNN; nulo apenas em solicitações anteriores à V10. */
+    @Column(name = "protocol_number", length = 30, unique = true)
+    private String protocolNumber;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false, nullable = false)
     private ZonedDateTime createdAt;
