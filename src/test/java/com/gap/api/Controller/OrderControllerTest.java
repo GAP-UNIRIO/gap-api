@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -335,6 +336,97 @@ class OrderControllerTest {
 
     private OrderRequest request(List<AnnexRequest> annexes) {
         return new OrderRequest(7L, Order.OrderType.INCLUSAO_DISCIPLINA, Map.of("reason", "test"), annexes);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-216 lista as solicitações próprias no envelope padrão")
+    void list_mine_returnsBaseResponse() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders?scope=mine").with(authenticatedOidc()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-217 aceita filtro de status das solicitações próprias")
+    void list_mineAcceptsStatusFilter() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders?scope=mine&status=ABERTA").with(authenticatedOidc()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-218 lista solicitações que passaram pela unidade do usuário")
+    void list_unitIncludesDecidedStages() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders?scope=unit").with(authenticatedOidc()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-219 aceita filtro de status na consulta da unidade")
+    void list_unitAcceptsStatusFilter() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders?scope=unit&status=EM_ANALISE").with(authenticatedOidc()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-220 consulta uma solicitação autorizada")
+    void findById_returnsOrder() throws Exception {
+        OrderResponse response = new OrderResponse(23L, 7L, Order.OrderType.INCLUSAO_DISCIPLINA,
+                Order.OrderStatus.ABERTA, ZonedDateTime.parse("2026-01-02T03:04:05Z"), List.of());
+        when(orderService.findById(23L, "order-create@example.test", false)).thenReturn(response);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders/23").with(authenticatedOidc()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-221 consulta não autorizada responde 404 no envelope padrão")
+    void findById_unauthorizedReturnsNotFound() throws Exception {
+        when(orderService.findById(23L, "order-create@example.test", false))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders/23").with(authenticatedOidc()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value("error"))
+                .andExpect(jsonPath("$.message").value("Order not found"));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-222 administrador consulta solicitação de qualquer pessoa")
+    void findById_adminCanQueryAnyOrder() throws Exception {
+        OrderResponse response = new OrderResponse(23L, 8L, Order.OrderType.INCLUSAO_DISCIPLINA,
+                Order.OrderStatus.ABERTA, ZonedDateTime.parse("2026-01-02T03:04:05Z"), List.of());
+        when(orderService.findById(23L, "admin@example.test", true)).thenReturn(response);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/orders/23")
+                        .with(oidcLogin().idToken(token -> token.claim("email", "admin@example.test"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.userId").value(8));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-223 filtro inválido responde 400 no envelope padrão")
+    void list_invalidFilterReturnsBadRequest() throws Exception {
+        when(orderService.findAll("unknown", null, "order-create@example.test", false))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Scope must be 'mine' or 'unit'"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/orders?scope=unknown").with(authenticatedOidc()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value("error"));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-222 administrador pode listar solicitações fora das próprias unidades")
+    void list_adminCanQueryUnitScope() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/orders?scope=unit")
+                        .with(oidcLogin().idToken(token -> token.claim("email", "admin@example.test"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk());
+        verify(orderService).findAll("unit", null, "admin@example.test", true);
     }
 }
 

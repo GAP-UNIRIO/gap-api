@@ -29,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -677,5 +678,111 @@ class OrderServiceTest {
 
     private AnnexRequest annex(String name, String key) {
         return new AnnexRequest(name, "application/pdf", key);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-216 lista somente solicitações do usuário autenticado")
+    void findAll_mineLimitsToAuthenticatedOwner() {
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findAllByUser_Id(7L)).thenReturn(List.of(existingOrder(user, Order.OrderStatus.ABERTA)));
+
+        var result = orderService.findAll("mine", null, user.getEmail(), false);
+
+        assertEquals(1, result.size());
+        assertEquals(7L, result.getFirst().userId());
+        verify(orderRepository).findAllByUser_Id(7L);
+        verify(orderRepository, never()).findAll();
+    }
+
+    @Test
+    @DisplayName("@spec:AC-217 filtra solicitações próprias por status")
+    void findAll_mineFiltersByOrderStatus() {
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findAllByUser_IdAndStatus(7L, Order.OrderStatus.EM_ANALISE))
+                .thenReturn(List.of(existingOrder(user, Order.OrderStatus.EM_ANALISE)));
+
+        var result = orderService.findAll("mine", "em_analise", user.getEmail(), false);
+
+        assertEquals(List.of(Order.OrderStatus.EM_ANALISE), result.stream().map(r -> r.status()).toList());
+        verify(orderRepository).findAllByUser_IdAndStatus(7L, Order.OrderStatus.EM_ANALISE);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-218 lista pedidos com etapas da unidade independentemente do status da etapa")
+    void findAll_unitIncludesDecidedStagesWithoutFilteringStageStatus() {
+        OrgUnit unit = new OrgUnit(); unit.setId(9L); user.setOrgUnits(Set.of(unit));
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findDistinctByApprovalStages_ResponsibleUnit_IdIn(List.of(9L)))
+                .thenReturn(List.of(existingOrder(user, Order.OrderStatus.ABERTA)));
+
+        var result = orderService.findAll("unit", null, user.getEmail(), false);
+
+        assertEquals(1, result.size());
+        verify(orderRepository).findDistinctByApprovalStages_ResponsibleUnit_IdIn(List.of(9L));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-219 combina escopo da unidade com o status da solicitação")
+    void findAll_unitFiltersByOrderStatus() {
+        OrgUnit unit = new OrgUnit(); unit.setId(9L); user.setOrgUnits(Set.of(unit));
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findDistinctByApprovalStages_ResponsibleUnit_IdInAndStatus(
+                List.of(9L), Order.OrderStatus.EM_ANALISE))
+                .thenReturn(List.of(existingOrder(user, Order.OrderStatus.EM_ANALISE)));
+
+        var result = orderService.findAll("unit", "EM_ANALISE", user.getEmail(), false);
+
+        assertEquals(1, result.size());
+        verify(orderRepository).findDistinctByApprovalStages_ResponsibleUnit_IdInAndStatus(
+                List.of(9L), Order.OrderStatus.EM_ANALISE);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-220 unidade responsável pode consultar qualquer etapa da solicitação")
+    void findById_memberOfResponsibleUnitCanQuery() {
+        OrgUnit unit = new OrgUnit(); unit.setId(9L); user.setOrgUnits(Set.of(unit));
+        User owner = new User(); owner.setId(8L);
+        Order order = existingOrder(owner, Order.OrderStatus.ABERTA);
+        ApprovalStage stage = new ApprovalStage(); stage.setStatus(ApprovalStage.ApprovalStageStatus.APPROVED);
+        stage.setResponsibleUnit(unit); order.setApprovalStages(List.of(stage));
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findById(23L)).thenReturn(Optional.of(order));
+
+        assertEquals(8L, orderService.findById(23L, user.getEmail(), false).userId());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-221 não revela solicitação de outro usuário")
+    void findById_unrelatedUserGetsNotFound() {
+        User owner = new User(); owner.setId(8L);
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findById(23L)).thenReturn(Optional.of(existingOrder(owner, Order.OrderStatus.ABERTA)));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> orderService.findById(23L, user.getEmail(), false));
+
+        assertEquals(HttpStatus.NOT_FOUND, error.getStatusCode());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-222 administrador consulta solicitação de qualquer proprietário")
+    void findById_administratorCanQueryAnyOwner() {
+        User owner = new User(); owner.setId(8L);
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(orderRepository.findById(23L)).thenReturn(Optional.of(existingOrder(owner, Order.OrderStatus.ABERTA)));
+
+        assertEquals(8L, orderService.findById(23L, user.getEmail(), true).userId());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-223 rejeita escopo e status inválidos")
+    void findAll_invalidScopeOrStatusGetsBadRequest() {
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> orderService.findAll("all", null, user.getEmail(), false)).getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+                () -> orderService.findAll("mine", "not-a-status", user.getEmail(), false)).getStatusCode());
+        verifyNoInteractions(orderRepository);
     }
 }

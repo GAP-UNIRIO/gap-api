@@ -1,0 +1,52 @@
+{
+  "feature": "order-query",
+  "timestamp": "2026-12-19T03:37:17.971Z",
+  "gitRev": "b5454ce",
+  "command": "node test/run-onp-tests.mjs",
+  "reporter": "tap",
+  "exitCode": 1,
+  "testsParsed": 382,
+  "results": {
+    "AC-216": {
+      "status": "pass",
+      "testName": "@spec:AC-216 usuário autenticado pode listar as próprias solicitações",
+      "method": "tap"
+    },
+    "AC-217": {
+      "status": "pass",
+      "testName": "@spec:AC-217 aceita filtro de status das solicitações próprias",
+      "method": "tap"
+    },
+    "AC-218": {
+      "status": "pass",
+      "testName": "@spec:AC-218 lista solicitações que passaram pela unidade do usuário",
+      "method": "tap"
+    },
+    "AC-219": {
+      "status": "pass",
+      "testName": "@spec:AC-219 aceita filtro de status na consulta da unidade",
+      "method": "tap"
+    },
+    "AC-220": {
+      "status": "pass",
+      "testName": "@spec:AC-220 consulta uma solicitação autorizada",
+      "method": "tap"
+    },
+    "AC-221": {
+      "status": "pass",
+      "testName": "@spec:AC-221 consulta não autorizada responde 404 no envelope padrão",
+      "method": "tap"
+    },
+    "AC-222": {
+      "status": "pass",
+      "testName": "@spec:AC-222 administrador pode consultar solicitações de qualquer unidade",
+      "method": "tap"
+    },
+    "AC-223": {
+      "status": "pass",
+      "testName": "@spec:AC-223 filtro inválido responde 400 no envelope padrão",
+      "method": "tap"
+    }
+  },
+  "principles": {}
+}
