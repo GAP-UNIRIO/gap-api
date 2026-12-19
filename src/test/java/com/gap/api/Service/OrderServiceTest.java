@@ -45,6 +45,9 @@ class OrderServiceTest {
     @Mock private ApprovalDecisionService approvalDecisionService;
     @Mock private IOrderStatusService orderStatusService;
     @Mock private NotificationService notificationService;
+    @Mock private OrderTypeAvailabilityService orderTypeAvailabilityService;
+    @Mock private OrderProtocolService orderProtocolService;
+    @Mock private OrderSensitiveDataService orderSensitiveDataService;
     @InjectMocks private OrderService orderService;
 
     private User user;

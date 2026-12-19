@@ -65,6 +65,7 @@ class OrderServiceIntegrationTest {
 
         Course course = new Course();
         course.setName("Order create rollback " + suffix);
+        course.setAcronym("R" + suffix.replace("-", "").substring(0, 8).toUpperCase());
         course.setDepartment(department);
         course = courseRepository.saveAndFlush(course);
 
