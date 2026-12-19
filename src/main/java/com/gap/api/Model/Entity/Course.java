@@ -22,6 +22,10 @@ public class Course {
     @Column(name="name", nullable = false, unique = true)
     private String name;
 
+    /** Sigla usada no número de protocolo das solicitações (ex.: BSI). */
+    @Column(name = "acronym", length = 10, unique = true)
+    private String acronym;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "director_id", referencedColumnName = "id")
     private User director;
@@ -69,5 +73,13 @@ public class Course {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id", nullable = false)
     private OrgUnit department;
+
+    /** Construtor anterior à sigla, mantido para quem já instanciava o curso com todos os campos. */
+    public Course(Long id, String name, User director, User coordinator, User secretary, List<User> users,
+                  OrgUnit reitoria, OrgUnit coordenacao, OrgUnit direcao, OrgUnit secretaria, OrgUnit escola,
+                  OrgUnit department) {
+        this(id, name, null, director, coordinator, secretary, users, reitoria, coordenacao, direcao, secretaria,
+                escola, department);
+    }
 
 }

@@ -11,6 +11,8 @@ public interface ICourseService {
     CourseResponse create(CourseRequest courseRequest);
     CourseResponse update(Long id, CourseRequest courseRequest);
 
+    CourseResponse updateAcronym(Long id, String acronym);
+
     CourseResponse findById(Long id);
 
     List<CourseResponse> findAll();

@@ -14,8 +14,17 @@ public record CourseResponse(
         OrgUnitSummary coordenacao,
         OrgUnitSummary direcao,
         OrgUnitSummary secretaria,
-        OrgUnitSummary escola
+        OrgUnitSummary escola,
+        String acronym
 ) {
+    public CourseResponse(Long id, String name, ResponsibleSummary director, ResponsibleSummary coordinator,
+                          ResponsibleSummary secretary, OrgUnitSummary department, OrgUnitSummary reitoria,
+                          OrgUnitSummary coordenacao, OrgUnitSummary direcao, OrgUnitSummary secretaria,
+                          OrgUnitSummary escola) {
+        this(id, name, director, coordinator, secretary, department, reitoria, coordenacao, direcao, secretaria,
+                escola, null);
+    }
+
     public static CourseResponse from(Course course) {
         return new CourseResponse(
                 course.getId(),
@@ -28,7 +37,8 @@ public record CourseResponse(
                 OrgUnitSummary.from(course.getCoordenacao()),
                 OrgUnitSummary.from(course.getDirecao()),
                 OrgUnitSummary.from(course.getSecretaria()),
-                OrgUnitSummary.from(course.getEscola())
+                OrgUnitSummary.from(course.getEscola()),
+                course.getAcronym()
         );
     }
 

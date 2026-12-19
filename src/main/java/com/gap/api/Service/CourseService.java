@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 @Service
@@ -42,6 +43,7 @@ public class CourseService implements ICourseService {
     public CourseResponse create(CourseRequest courseRequest) {
         Course course = new Course();
         course.setName(courseRequest.name());
+        course.setAcronym(normalizeAcronym(courseRequest.acronym()));
         setCDS(course, courseRequest.coordinatorId(), courseRequest.directorId(), courseRequest.secretaryId());
         setOrganizationalUnits(course, courseRequest);
         setDepartment(course, courseRequest.departmentId());
@@ -52,6 +54,9 @@ public class CourseService implements ICourseService {
     public CourseResponse update(Long id, CourseRequest courseRequest) {
         Course course = getOrThrow(id);
         course.setName(courseRequest.name());
+        if (courseRequest.acronym() != null) {
+            course.setAcronym(normalizeAcronym(courseRequest.acronym()));
+        }
         setCDS(course, courseRequest.coordinatorId(), courseRequest.directorId(), courseRequest.secretaryId());
         setOrganizationalUnits(course, courseRequest);
         setDepartment(course, courseRequest.departmentId());
@@ -59,9 +64,20 @@ public class CourseService implements ICourseService {
     }
 
     @Transactional
+    public CourseResponse updateAcronym(Long id, String acronym) {
+        Course course = getOrThrow(id);
+        course.setAcronym(normalizeAcronym(acronym));
+        return CourseResponse.from(repository.save(course));
+    }
+
+    @Transactional
     public void delete(Long id) {
         repository.delete(getOrThrow(id));
         repository.flush();
+    }
+
+    private String normalizeAcronym(String acronym) {
+        return acronym == null || acronym.isBlank() ? null : acronym.trim().toUpperCase(Locale.ROOT);
     }
 
     private void setCDS(Course course, Long coordinatorId, Long directorId, Long secretaryId) {

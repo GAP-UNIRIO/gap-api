@@ -34,6 +34,9 @@ public class OrderService implements IOrderService {
     private final ApprovalDecisionService approvalDecisionService;
     private final IOrderStatusService orderStatusService;
     private final NotificationService notificationService;
+    private final OrderTypeAvailabilityService orderTypeAvailabilityService;
+    private final OrderProtocolService orderProtocolService;
+    private final OrderSensitiveDataService orderSensitiveDataService;
 
     @Override
     @Transactional
@@ -47,6 +50,7 @@ public class OrderService implements IOrderService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Cannot create an order for another user");
         }
+        orderTypeAvailabilityService.assertOpen(user.getCourse(), request.orderType());
         List<AnnexRequest> requestedAnnexes = request.annexes() == null ? List.of() : request.annexes();
         for (AnnexRequest annex : requestedAnnexes) {
             if (!storageService.isTemporaryKeyIssued(annex.temporaryKey()))
@@ -62,9 +66,11 @@ public class OrderService implements IOrderService {
         order.setOrderType(request.orderType());
         order.setStatus(Order.OrderStatus.ABERTA);
         order.setExtraData(request.extraData());
+        order.setProtocolNumber(orderProtocolService.nextProtocol(user.getCourse()));
         List<String> finalKeys = new ArrayList<>();
         try {
             order = orderRepository.save(order);
+            orderSensitiveDataService.store(order, request.sensitiveData());
             for (AnnexRequest requested : requestedAnnexes) {
                 String finalKey = storageService.moveToOrder(requested.temporaryKey(), order.getId(), requested.name());
                 finalKeys.add(finalKey);
@@ -166,7 +172,8 @@ public class OrderService implements IOrderService {
         List<AnnexResponse> annexes = order.getAnnexes().stream()
                 .map(annex -> new AnnexResponse(annex.getId(), annex.getName(), annex.getContentType(), annex.getUrl()))
                 .toList();
-        return new OrderResponse(order.getId(), order.getUser().getId(), order.getOrderType(), order.getStatus(),
+        return new OrderResponse(order.getId(), order.getProtocolNumber(), order.getUser().getId(),
+                order.getOrderType(), order.getStatus(),
                 order.getCreatedAt(), annexes, order.getApprovalStages().stream()
                 .map(ApprovalStageResponse::from).toList());
     }
