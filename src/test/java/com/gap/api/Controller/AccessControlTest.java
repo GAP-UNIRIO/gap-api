@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -162,6 +163,41 @@ class AccessControlTest {
                         .content(objectMapper.writeValueAsString(new UserRolesRequest(List.of("ROLE_ADMIN")))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Usuário não encontrado: 99"));
+    }
+
+    @Test
+    @DisplayName("@spec:AC-216 usuário autenticado pode listar as próprias solicitações")
+    void basicUser_canListOwnOrders() throws Exception {
+        when(orderService.findAll("mine", null, "aluno@edu.unirio.br", false)).thenReturn(List.of());
+
+        mockMvc.perform(get("/orders?scope=mine").with(basic()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"))
+                .andExpect(jsonPath("$.data").isArray());
+
+        verify(orderService).findAll("mine", null, "aluno@edu.unirio.br", false);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-222 administrador pode consultar solicitações de qualquer unidade")
+    void admin_canListUnitOrdersAcrossUnits() throws Exception {
+        when(orderService.findAll("unit", null, "servidor@edu.unirio.br", true)).thenReturn(List.of());
+
+        mockMvc.perform(get("/orders?scope=unit").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("success"));
+
+        verify(orderService).findAll("unit", null, "servidor@edu.unirio.br", true);
+    }
+
+    @Test
+    @DisplayName("usuário sem login não consulta solicitações")
+    void unauthenticated_cannotQueryOrders() throws Exception {
+        mockMvc.perform(get("/orders?scope=mine"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value("error"));
+
+        verify(orderService, never()).findAll(anyString(), any(), anyString(), anyBoolean());
     }
 
     private RequestPostProcessor basic() {
