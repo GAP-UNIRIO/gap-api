@@ -121,6 +121,7 @@ export function runVerify(project, featureName) {
   // próprios testes da lib), variáveis como NODE_TEST_CONTEXT/NODE_OPTIONS
   // fariam o `node --test` filho trocar o protocolo de saída e não emitir TAP.
   const childEnv = { ...process.env };
+  childEnv.ONP_FEATURE = featureName;
   delete childEnv.NODE_TEST_CONTEXT;
   delete childEnv.NODE_OPTIONS;
 
