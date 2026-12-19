@@ -1,0 +1,48 @@
+{
+  "runId": "gap-api-notifications-mwwiiue7",
+  "feature": "notifications",
+  "agent": "codex",
+  "modo": "sequencial",
+  "paralelizar": null,
+  "modeloForcado": null,
+  "esforcoForcado": null,
+  "geradoEm": "2026-11-25 19:24",
+  "branchTrabalho": "feat/notifications",
+  "branchBase": "main",
+  "baseDir": ".spec/features/notifications",
+  "specDir": ".spec",
+  "repoName": "gap-api",
+  "logsDir": "../onp-worktrees/gap-api-notifications-logs",
+  "ondas": [],
+  "faixas": [],
+  "sequenciais": [
+    {
+      "id": "T-064",
+      "titulo": "Centralizar persistência genérica das notificações",
+      "modelo": "gpt-5.6-terra",
+      "esforco": "medium",
+      "arquivos": [
+        "src/main/java/com/gap/api/Repository/UserRepository.java",
+        "src/main/java/com/gap/api/Repository/NotificationRepository.java",
+        "src/main/java/com/gap/api/Service/NotificationService.java",
+        "src/main/java/com/gap/api/Service/OrderService.java",
+        "src/main/java/com/gap/api/Service/ApprovalDecisionService.java",
+        "src/test/java/com/gap/api/Service/OrderServiceTest.java",
+        "src/test/java/com/gap/api/Service/ApprovalDecisionServiceTest.java",
+        "src/test/java/com/gap/api/Service/NotificationServiceTest.java"
+      ],
+      "refs": [
+        "US-053",
+        "AC-208",
+        "AC-209",
+        "AC-210",
+        "AC-211"
+      ]
+    }
+  ],
+  "concluidas": [
+    "T-062",
+    "T-063"
+  ],
+  "avisos": []
+}

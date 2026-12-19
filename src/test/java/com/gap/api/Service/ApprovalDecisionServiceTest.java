@@ -27,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,6 +40,7 @@ class ApprovalDecisionServiceTest {
     @Mock private ApprovalStageRepository approvalStageRepository;
     @Mock private UserRepository userRepository;
     @Mock private IOrderStatusService orderStatusService;
+    @Mock private NotificationService notificationService;
     @InjectMocks private ApprovalDecisionService service;
 
     private Order order;
@@ -83,6 +86,66 @@ class ApprovalDecisionServiceTest {
         assertEquals(Order.OrderStatus.EM_ANALISE, order.getStatus());
         assertEquals(ApprovalStage.ApprovalStageStatus.PENDING, next.getStatus());
         verify(approvalStageRepository).save(current);
+    }
+
+    @Test
+    @DisplayName("@spec:AC-209 aprovação notifica solicitante e responsável pela próxima etapa")
+    void decide_approveStage_notifiesOwnerAndNextStageResponsibleUnit() {
+        User owner = order.getUser();
+        owner.setId(70L);
+        ApprovalStage current = stage(1, ApprovalStage.ApprovalStageStatus.PENDING);
+        ApprovalStage next = stage(2, ApprovalStage.ApprovalStageStatus.PENDING);
+        OrgUnit nextUnit = new OrgUnit();
+        nextUnit.setId(9L);
+        next.setResponsibleUnit(nextUnit);
+        User nextResponsible = new User();
+        nextResponsible.setId(71L);
+        when(userRepository.findAllByOrgUnits_Id(9L)).thenReturn(List.of(nextResponsible));
+        when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
+        when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current, next));
+        when(orderStatusService.transition(order, Order.OrderStatus.EM_ANALISE, actor)).thenAnswer(call -> order);
+
+        service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
+                ApprovalDecisionRequest.Decision.APPROVED, null));
+
+        verify(notificationService).createNotification(owner, order, "Approval granted",
+                "An approval stage for your order #12 was approved.", "/orders/12");
+        verify(notificationService).createNotification(nextResponsible, order, "Approval pending",
+                "You have a pending approval for order #12.", "/orders/12");
+    }
+
+    @Test
+    @DisplayName("@spec:AC-210 aprovação final notifica solicitante e não envia aviso de próxima etapa")
+    void decide_approveLastStage_notifiesOwnerOnly() {
+        User owner = order.getUser();
+        owner.setId(70L);
+        ApprovalStage current = stage(1, ApprovalStage.ApprovalStageStatus.PENDING);
+        when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
+        when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current));
+
+        service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
+                ApprovalDecisionRequest.Decision.APPROVED, null));
+
+        verify(notificationService).createNotification(owner, order, "Approval granted",
+                "An approval stage for your order #12 was approved.", "/orders/12");
+        verify(notificationService, times(1)).createNotification(any(), any(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("@spec:AC-211 recusa notifica solicitante")
+    void decide_rejectWithJustification_notifiesOrderOwner() {
+        User owner = order.getUser();
+        owner.setId(70L);
+        ApprovalStage current = stage(1, ApprovalStage.ApprovalStageStatus.PENDING);
+        when(approvalStageRepository.findByIdAndOrder_Id(31L, 12L)).thenReturn(Optional.of(current));
+        when(approvalStageRepository.findAllByOrder_IdOrderByStepOrderAsc(12L)).thenReturn(List.of(current));
+        when(orderStatusService.transition(order, Order.OrderStatus.INDEFERIDA, actor)).thenAnswer(call -> order);
+
+        service.decide(12L, 31L, actor.getEmail(), new ApprovalDecisionRequest(
+                ApprovalDecisionRequest.Decision.REJECTED, "Incomplete document"));
+
+        verify(notificationService).createNotification(owner, order, "Order rejected",
+                "Your order #12 was rejected.", "/orders/12");
     }
 
     @Test

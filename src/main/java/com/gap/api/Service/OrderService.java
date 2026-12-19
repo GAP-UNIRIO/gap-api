@@ -33,6 +33,7 @@ public class OrderService implements IOrderService {
     private final WorkflowEngineService workflowEngineService;
     private final ApprovalDecisionService approvalDecisionService;
     private final IOrderStatusService orderStatusService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -76,6 +77,15 @@ public class OrderService implements IOrderService {
             }
             if (!requestedAnnexes.isEmpty()) order = orderRepository.save(order);
             workflowEngineService.instantiateWorkflowForOrder(order);
+            Order createdOrder = order;
+            order.getApprovalStages().stream()
+                    .filter(stage -> stage.getStatus() == ApprovalStage.ApprovalStageStatus.PENDING)
+                    .min(java.util.Comparator.comparingInt(ApprovalStage::getStepOrder))
+                    .ifPresent(stage -> userRepository.findAllByOrgUnits_Id(stage.getResponsibleUnit().getId())
+                            .forEach(recipient -> notificationService.createNotification(recipient, createdOrder,
+                                    "Approval pending", "You have a pending approval for order #"
+                                            + createdOrder.getId() + ".",
+                                    "/orders/" + createdOrder.getId())));
             return toResponse(order);
         } catch (RuntimeException failure) {
             for (String key : finalKeys) {
