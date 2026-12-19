@@ -1,0 +1,92 @@
+{
+  "feature": "order-opening-rules",
+  "timestamp": "2026-12-19T23:05:32.712Z",
+  "gitRev": "caea119",
+  "command": "node test/run-onp-tests.mjs",
+  "reporter": "tap",
+  "exitCode": 0,
+  "testsParsed": 95,
+  "results": {
+    "AC-224": {
+      "status": "pass",
+      "testName": "@spec:AC-224 POST /orders grava o protocolo gerado para o curso do aluno e o devolve na resposta",
+      "method": "tap"
+    },
+    "AC-225": {
+      "status": "pass",
+      "testName": "@spec:AC-225 sequencial do protocolo é independente por curso e reinicia a cada ano",
+      "method": "tap"
+    },
+    "AC-226": {
+      "status": "pass",
+      "testName": "@spec:AC-226 curso sem sigla gera protocolo com C seguido do id do curso",
+      "method": "tap"
+    },
+    "AC-227": {
+      "status": "pass",
+      "testName": "@spec:AC-227 usuário sem papel de administrador não altera a sigla",
+      "method": "tap"
+    },
+    "AC-228": {
+      "status": "pass",
+      "testName": "@spec:AC-228 V10 cria sigla única no curso, contador por curso e ano e protocolo único opcional",
+      "method": "tap"
+    },
+    "AC-229": {
+      "status": "pass",
+      "testName": "@spec:AC-229 PUT /courses/{id}/order-types/{tipo}/availability fecha o tipo no curso para o administrador",
+      "method": "tap"
+    },
+    "AC-230": {
+      "status": "pass",
+      "testName": "@spec:AC-230 fechar um tipo em um curso não fecha o mesmo tipo em outro curso",
+      "method": "tap"
+    },
+    "AC-231": {
+      "status": "pass",
+      "testName": "@spec:AC-231 GET /courses/{id}/order-types lista a situação de cada tipo para qualquer usuário logado",
+      "method": "tap"
+    },
+    "AC-232": {
+      "status": "pass",
+      "testName": "@spec:AC-232 usuário sem papel de administrador recebe 403 ao alterar a abertura",
+      "method": "tap"
+    },
+    "AC-233": {
+      "status": "pass",
+      "testName": "@spec:AC-233 V11 cria a abertura por curso e tipo de solicitação",
+      "method": "tap"
+    },
+    "AC-234": {
+      "status": "pass",
+      "testName": "@spec:AC-234 dados sensíveis ficam em order_sensitive_data e não em orders.extra_data",
+      "method": "tap"
+    },
+    "AC-235": {
+      "status": "pass",
+      "testName": "@spec:AC-235 a resposta da solicitação não expõe os dados sensíveis",
+      "method": "tap"
+    },
+    "AC-236": {
+      "status": "pass",
+      "testName": "@spec:AC-236 sem dados sensíveis nada é enviado ao armazenamento separado com conteúdo",
+      "method": "tap"
+    },
+    "AC-238": {
+      "status": "pass",
+      "testName": "@spec:AC-238 GET /orders/{id}/sensitive-data devolve os dados para o administrador que recebe a solicitação",
+      "method": "tap"
+    },
+    "AC-239": {
+      "status": "pass",
+      "testName": "@spec:AC-239 usuário sem papel de administrador recebe 404 no envelope padrão",
+      "method": "tap"
+    },
+    "AC-237": {
+      "status": "pass",
+      "testName": "@spec:AC-237 V12 guarda dados sensíveis em tabela própria removida junto com a solicitação",
+      "method": "tap"
+    }
+  },
+  "principles": {}
+}
