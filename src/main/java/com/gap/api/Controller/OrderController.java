@@ -5,15 +5,42 @@ import com.gap.api.Service.Interface.IOrderService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/orders")
 public class OrderController {
     private final IOrderService orderService;
     public OrderController(IOrderService orderService) { this.orderService = orderService; }
+
+    @GetMapping
+    public ResponseEntity<BaseResponse<List<OrderResponse>>> findAll(
+            @AuthenticationPrincipal OidcUser authenticatedUser,
+            Authentication authentication,
+            @RequestParam String scope,
+            @RequestParam(required = false) String status) {
+        boolean administrator = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return ResponseEntity.ok(BaseResponse.success("Orders retrieved.",
+                orderService.findAll(scope, status, authenticatedUser.getEmail(), administrator)));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<BaseResponse<OrderResponse>> findById(
+            @AuthenticationPrincipal OidcUser authenticatedUser,
+            Authentication authentication,
+            @PathVariable Long id) {
+        boolean administrator = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return ResponseEntity.ok(BaseResponse.success("Order retrieved.",
+                orderService.findById(id, authenticatedUser.getEmail(), administrator)));
+    }
+
     @PostMapping("/annex-upload")
     public ResponseEntity<BaseResponse<AnnexUploadResponse>> generateUpload(
             @AuthenticationPrincipal OidcUser authenticatedUser,
